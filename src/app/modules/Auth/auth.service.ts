@@ -1,5 +1,6 @@
-
-import prisma from "../../../shared/prisma";
+import db from "../../../shared/db";
+import { User, Role } from "../../../shared/types";
+import { RowDataPacket } from "mysql2";
 import { ILoginUser } from "./auth.interface";
 import httpStatus from "http-status";
 import { AuthUtils } from "./auth.utils";
@@ -11,14 +12,14 @@ import ApiError from "../../../errors/ApiError";
 const loginUser = async (payload: ILoginUser) => {
   const { email, password } = payload;
 
-  // ✅ Use findUnique instead of findMany
-  const isUserExist = await prisma.user.findUnique({
-    where: {
-      email,
-    },
-  });
+  // ✅ Use raw SQL
+  const [rows] = await db.execute<RowDataPacket[]>(
+    'SELECT * FROM User WHERE email = ?',
+    [email]
+  );
+  const isUserExist = rows[0] as User | undefined;
 
-  if (!isUserExist) {
+  if (!isUserExist || !isUserExist.password) {
     throw new ApiError(httpStatus.NOT_FOUND, "User does not exist");
   }
 

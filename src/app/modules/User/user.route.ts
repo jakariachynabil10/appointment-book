@@ -2,7 +2,7 @@ import express, { NextFunction, Request, Response } from "express";
 import { userController } from "./user.controller";
 import { fileUploader } from "../../../helpers/fileUploder";
 import auth from "../../middleware/auth";
-import { Role } from "../../../../generated/prisma";
+import { Role } from "../../../shared/types";
 
 const router = express.Router();
 

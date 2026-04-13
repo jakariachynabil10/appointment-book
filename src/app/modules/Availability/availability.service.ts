@@ -1,5 +1,7 @@
-import prisma from "../../../shared/prisma";
+import db from "../../../shared/db";
 import { Request } from "express";
+import { RowDataPacket } from "mysql2";
+import crypto from "crypto";
 
 /**
  * Create availability for a specialist (with conflict prevention)
@@ -19,47 +21,39 @@ const createAvailability = async (req: Request) => {
   }
 
   // 🔍 Check for overlapping availability
-  const conflict = await prisma.availability.findFirst({
-    where: {
-      specialistId,
-      dayOfWeek: parseInt(dayOfWeek),
-      OR: [
-        {
-          // Case 1: Existing slot starts before end time and ends after start time
-          startTime: { lt: end },
-          endTime: { gt: start },
-        },
-      ],
-    },
-  });
+  const [conflictRows] = await db.execute<RowDataPacket[]>(`
+    SELECT id FROM Availability 
+    WHERE specialistId = ? 
+      AND dayOfWeek = ? 
+      AND startTime < ? 
+      AND endTime > ?
+  `, [specialistId, parseInt(dayOfWeek), end, start]);
 
-  if (conflict) {
+  if (conflictRows.length > 0) {
     throw new Error("Availability conflict: Time slot overlaps with an existing one");
   }
 
-  // ✅ Create new availability
-  const availability = await prisma.availability.create({
-    data: {
-      specialistId,
-      dayOfWeek: parseInt(dayOfWeek),
-      startTime: start,
-      endTime: end,
-    },
-  });
+  const id = crypto.randomUUID();
 
-  return availability;
+  // ✅ Create new availability
+  await db.execute(`
+    INSERT INTO Availability (id, specialistId, dayOfWeek, startTime, endTime, createdAt, updatedAt) 
+    VALUES (?, ?, ?, ?, ?, NOW(3), NOW(3))
+  `, [id, specialistId, parseInt(dayOfWeek), start, end]);
+
+  const [newAvailRows] = await db.execute<RowDataPacket[]>('SELECT * FROM Availability WHERE id = ?', [id]);
+  return newAvailRows[0];
 };
 
 /**
  * Get availability by specialistId
  */
 const getAvailabilityBySpecialist = async (specialistId: string) => {
-  const availability = await prisma.availability.findMany({
-    where: { specialistId },
-    orderBy: { dayOfWeek: "asc" },
-  });
+  const [rows] = await db.execute<RowDataPacket[]>(`
+    SELECT * FROM Availability WHERE specialistId = ? ORDER BY dayOfWeek ASC
+  `, [specialistId]);
 
-  return availability;
+  return rows;
 };
 
 export const availabilityService = {

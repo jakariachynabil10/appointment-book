@@ -1,5 +1,7 @@
-import prisma from "../../../shared/prisma";
+import db from "../../../shared/db";
 import { Request } from "express";
+import { RowDataPacket } from "mysql2";
+import crypto from "crypto";
 
 /**
  * Create a new service
@@ -12,44 +14,55 @@ const createService = async (req: Request) => {
     throw new Error("Name, duration, and specialistId are required");
   }
 
-  // check if specialist exists
-  const specialist = await prisma.specialist.findUnique({
-    where: { id: specialistId },
-  });
-
-  if (!specialist) {
+  const [specRows] = await db.execute<RowDataPacket[]>('SELECT id FROM Specialist WHERE id = ?', [specialistId]);
+  if (specRows.length === 0) {
     throw new Error("Invalid specialist ID");
   }
 
-  const newService = await prisma.service.create({
-    data: {
-      name,
-      description,
-      duration: parseInt(duration),
-      price: price ? parseFloat(price) : null,
-      specialistId: specialistId,
-    },
-    include: {
-     specialist : true
-    },
-  });
+  const id = crypto.randomUUID();
+  const dur = parseInt(duration);
+  const p = price ? parseFloat(price) : null;
 
-  return newService;
+  await db.execute(
+    'INSERT INTO Service (id, name, description, duration, price, specialistId, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, NOW(3), NOW(3))',
+    [id, name, description || null, dur, p, specialistId]
+  );
+
+  const [newServiceRows] = await db.execute<RowDataPacket[]>(`
+    SELECT s.*, sp.id as sp_id, sp.name as sp_name, sp.email as sp_email, sp.specialty as sp_specialty, sp.profilePhoto as sp_profilePhoto, sp.createdAt as sp_createdAt, sp.updatedAt as sp_updatedAt 
+    FROM Service s 
+    LEFT JOIN Specialist sp ON s.specialistId = sp.id 
+    WHERE s.id = ?
+  `, [id]);
+
+  const raw = newServiceRows[0];
+  const { sp_id, sp_name, sp_email, sp_specialty, sp_profilePhoto, sp_createdAt, sp_updatedAt, ...serviceData } = raw;
+  return {
+    ...serviceData,
+    specialist: {
+      id: sp_id, name: sp_name, email: sp_email, specialty: sp_specialty, profilePhoto: sp_profilePhoto, createdAt: sp_createdAt, updatedAt: sp_updatedAt
+    }
+  };
 };
 
 /**
  * Get all services (with specialist info)
  */
 const getAllServices = async () => {
-  const services = await prisma.service.findMany({
-    orderBy: { createdAt: "desc" },
-    include: {
-      specialist: {
-        select: { id: true, name: true, email: true },
-      },
-    },
+  const [rows] = await db.execute<RowDataPacket[]>(`
+    SELECT s.*, sp.id as sp_id, sp.name as sp_name, sp.email as sp_email 
+    FROM Service s 
+    LEFT JOIN Specialist sp ON s.specialistId = sp.id 
+    ORDER BY s.createdAt DESC
+  `);
+
+  return rows.map((r: any) => {
+    const { sp_id, sp_name, sp_email, ...serviceData } = r;
+    return {
+      ...serviceData,
+      specialist: sp_id ? { id: sp_id, name: sp_name, email: sp_email } : null
+    };
   });
-  return services;
 };
 
 const getServiceBySpecialistId = async (specialistId: string) => {
@@ -57,27 +70,26 @@ const getServiceBySpecialistId = async (specialistId: string) => {
     throw new Error("Specialist ID is required");
   }
 
-  // Check if the specialist exists (optional, but recommended)
-  const specialist = await prisma.specialist.findUnique({
-    where: { id: specialistId },
-  });
-
-  if (!specialist) {
+  const [specRows] = await db.execute<RowDataPacket[]>('SELECT id FROM Specialist WHERE id = ?', [specialistId]);
+  if (specRows.length === 0) {
     throw new Error("Specialist not found");
   }
 
-  // Fetch all services for the given specialist
-  const services = await prisma.service.findMany({
-    where: { specialistId },
-    orderBy: { createdAt: "desc" },
-    include: {
-      specialist: {
-        select: { id: true, name: true, email: true },
-      },
-    },
-  });
+  const [rows] = await db.execute<RowDataPacket[]>(`
+    SELECT s.*, sp.id as sp_id, sp.name as sp_name, sp.email as sp_email 
+    FROM Service s 
+    LEFT JOIN Specialist sp ON s.specialistId = sp.id 
+    WHERE s.specialistId = ?
+    ORDER BY s.createdAt DESC
+  `, [specialistId]);
 
-  return services;
+  return rows.map((r: any) => {
+    const { sp_id, sp_name, sp_email, ...serviceData } = r;
+    return {
+      ...serviceData,
+      specialist: sp_id ? { id: sp_id, name: sp_name, email: sp_email } : null
+    };
+  });
 };
 
 export const serviceServices = {

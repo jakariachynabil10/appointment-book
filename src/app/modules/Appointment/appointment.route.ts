@@ -1,7 +1,7 @@
 import express from "express";
 import { appointmentController } from "./appointment.controller";
 import auth from "../../middleware/auth";
-import { Role } from "../../../../generated/prisma";
+import { Role } from "../../../shared/types";
 
 
 const router = express.Router();

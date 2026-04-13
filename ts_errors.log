@@ -1,0 +1,16 @@
+src/app/modules/Appointment/appointment.service.ts(3,31): error TS2307: Cannot find module 'mysql2' or its corresponding type declarations.
+src/app/modules/Auth/auth.service.ts(3,31): error TS2307: Cannot find module 'mysql2' or its corresponding type declarations.
+src/app/modules/Availability/availability.service.ts(3,31): error TS2307: Cannot find module 'mysql2' or its corresponding type declarations.
+src/app/modules/Service/service.service.ts(3,31): error TS2307: Cannot find module 'mysql2' or its corresponding type declarations.
+src/app/modules/Service/service.service.ts(59,19): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/app/modules/Service/service.service.ts(86,19): error TS7006: Parameter 'r' implicitly has an 'any' type.
+src/app/modules/Specialist/specialist.service.ts(7,31): error TS2307: Cannot find module 'mysql2' or its corresponding type declarations.
+src/app/modules/Specialist/specialist.service.ts(69,41): error TS7006: Parameter 's' implicitly has an 'any' type.
+src/app/modules/Specialist/specialist.service.ts(82,26): error TS7006: Parameter 's' implicitly has an 'any' type.
+src/app/modules/Specialist/specialist.service.ts(84,41): error TS7006: Parameter 'a' implicitly has an 'any' type.
+src/app/modules/Specialist/specialist.service.ts(85,39): error TS7006: Parameter 'a' implicitly has an 'any' type.
+src/app/modules/Specialist/specialist.service.ts(110,50): error TS7006: Parameter 'a' implicitly has an 'any' type.
+src/app/modules/User/user.service.ts(7,48): error TS2307: Cannot find module 'mysql2' or its corresponding type declarations.
+src/app/modules/User/user.service.ts(92,46): error TS7006: Parameter 'a' implicitly has an 'any' type.
+src/app/modules/User/user.service.ts(111,46): error TS7006: Parameter 'a' implicitly has an 'any' type.
+src/shared/db.ts(1,19): error TS2307: Cannot find module 'mysql2/promise' or its corresponding type declarations.
